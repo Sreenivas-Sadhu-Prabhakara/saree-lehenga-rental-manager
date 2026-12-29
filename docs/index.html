@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Saree &amp; Lehenga Rental Manager · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for outfit-rental boutiques in India and the Philippines: a booking calendar that refuses double-bookings, an append-only security-deposit register in exact paise or centavos, and a return, cleaning-cycle and availability view per piece per date. Runs on your own machine, nothing sent anywhere.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Rental Manager <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Outfit rental · India &amp; the Philippines</p>
+    <h1>Saree &amp; lehenga rental manager</h1>
+    <p class="lede">An outfit-rental boutique lives or dies on one question a paper diary answers badly: is this piece free for these dates, or already promised? This keeps the fleet, the bookings and the security deposits in one append-only register, refuses a double-booking before it is made, and keeps a piece out of the calendar while it is still being cleaned.</p>
+    <div class="who">
+      <span class="pill">Saree, lehenga, gown, barong &amp; costume rental</span>
+      <span class="pill reg">Deposits in exact paise / centavos</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>It is a register of a rental fleet, its bookings and the deposits held against them. You put in each piece you rent out — with a tag number, what it is, a replacement value and the deposit you take on it — and the tool does four things.</p>
+
+    <p><strong>It answers "is this piece free?"</strong> Pick a piece and a date range and the tool checks it against every booking that piece already has, counting the days it is out <em>and</em> the cleaning days after it comes back. It will not call a piece free if a booking overlaps by even a day, and it will not call a piece free if it is out on a booking that is past its return date and has not come back — a piece that has not been returned cannot honestly be promised to the next customer.</p>
+
+    <p><strong>It refuses a double-booking.</strong> When you record a booking, the clash check runs first. If the piece is not free for those dates the booking is refused and the clashing bookings are named, rather than two customers being promised the same lehenga for the same wedding.</p>
+
+    <p><strong>It holds the deposits straight.</strong> A security deposit is the customer's money held in trust. Every amount is stored in integer paise or centavos — never a binary fraction — and the total held is summed fresh from the register each time, never kept as a running total that can drift. When a piece comes back you record its condition and anything you are keeping (a late fee, a damage charge, extra cleaning); the refund is worked out as the deposit less those deductions, is never negative, and if your deductions come to more than the deposit the shortfall to collect is stated plainly instead of quietly reading as nothing owed.</p>
+
+    <p><strong>It keeps a register you can trust.</strong> Nothing is edited or deleted. A piece detail is changed by saving the piece again; a booking is corrected by recording it again; a piece leaves the fleet with a retire entry. Every entry is chained to the one before it with a SHA-256 hash, and a verify step re-walks the chain and names the first entry that does not match — so a deposit figure or a booking date cannot be altered in the file after the fact without it showing.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small outfit-rental businesses in <strong>India</strong> and the <strong>Philippines</strong>: saree and lehenga rental boutiques, gown and barong rental shops, and costume rentals. The owner who keeps the whole thing in a diary and a cash box and loses an afternoon when two brides want the same piece.</p>
+
+    <h2>The one worked example</h2>
+    <p>These numbers are made up, to show the shape. Start your own register empty; the fields show you what goes where.</p>
+    <p>A boutique keeps a red Banarasi saree, tag <code>S-012</code>, with a ₹5,000 deposit and a 2-day cleaning turnaround. Asha books it out on 10 February, due back on the 12th. On the availability board the piece is free until the 10th, out on the 10th–12th, in cleaning on the 13th–14th, and free again on the 15th. A second customer asking for the 13th is refused — the piece is still being cleaned — and told so. Asha returns it on the 12th in good condition with no deductions, so the full ₹5,000 is refunded; the register shows nothing further held against her.</p>
+    <p>If instead the saree came back stained and the boutique kept ₹1,200 for cleaning and ₹300 for a late day, the refund would be ₹5,000 − ₹1,500 = ₹3,500, and that is exactly what the settlement shows, in whole paise.</p>
+
+    <h2>The rules it touches, and where it stops</h2>
+    <p>The tool runs rental logic, not tax. It asserts no tax rate of its own. What it does carry is the handful of facts that affect what a rental boutique prints and keeps:</p>
+    <ul>
+      <li><strong>Philippines — the sales document is an Invoice, not an Official Receipt.</strong> The <strong>Ease of Paying Taxes Act (Republic Act No. 11976)</strong> made the invoice the document that supports a sale of goods or services for tax, and abolished the ₱500 annual BIR registration fee. A printout from this tool is the <em>shop's own record</em>, not a BIR-registered electronic invoice: electronic invoicing becomes compulsory for covered taxpayers only from <strong>1 May 2027</strong>, and a plain PDF or printout does not count toward it.</li>
+      <li><strong>A security deposit is held in trust, not earned.</strong> A refundable deposit is the customer's money, not the shop's income, until (and unless) it is forfeited. Whether a forfeited deposit becomes taxable, how rental income is taxed, and the VAT or GST position on renting goods are matters for your own tax authority — this tool makes them a note you write, not a figure it invents. These rent-specific points were not settled by the law check this tool was built against, so no rate is shipped.</li>
+      <li><strong>E-wallet deposits stay in the wallet app.</strong> A deposit received by GCash, Maya or UPI is recorded here only as a note of how it was paid. The money moves in your own wallet app; this tool makes no payment, holds no balance and contacts no bank.</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre tabindex="0"># build it once, then run the binary anywhere
+go build -o saree-lehenga-rental-manager .
+./saree-lehenga-rental-manager
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./saree-lehenga-rental-manager -addr 127.0.0.1:8137 -data ~/rentals.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds your pieces, your bookings, the deposits held and your settings. It is written with owner-only permissions and written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. An empty or unreadable file is refused on start rather than opened as a blank register, so a lost day of bookings never hides behind a reassuring empty screen. Back it up by copying that one file.</p>
+    <p>Nothing leaves your machine. The interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, no payment gateway. The file holds customers' names and the deposits held for them, and only its owner can read it.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Availability per piece per date</h3><p>Check any piece for any date range. Days out and cleaning days both count, and the answer names what clashes.</p></div>
+      <div class="feat"><h3>Double-booking refused</h3><p>A clashing booking is refused before it is recorded, not flagged after the damage is done.</p></div>
+      <div class="feat"><h3>Overdue never reads free</h3><p>A piece out past its return date with no return recorded blocks the calendar until it actually comes back.</p></div>
+      <div class="feat"><h3>Deposits in exact minor units</h3><p>Every amount in integer paise or centavos. The total held is summed from the register, never a stored figure that drifts.</p></div>
+      <div class="feat"><h3>Return &amp; settlement</h3><p>Record condition and any deductions; the refund is the deposit less deductions, never negative, with any shortfall stated.</p></div>
+      <div class="feat"><h3>Cleaning turnaround</h3><p>Each booking keeps its own turnaround, so a later change to the default never rewrites a past booking's window.</p></div>
+      <div class="feat"><h3>Append-only, hash-chained</h3><p>No edit, no delete, no back-dating. A verify step re-walks the SHA-256 chain and names any altered entry.</p></div>
+      <div class="feat"><h3>One matched identity</h3><p>Piece tags are matched ignoring case, spaces and punctuation, so "S-012" and "s012" are one piece, never two that miss a clash.</p></div>
+      <div class="feat"><h3>Spreadsheet export</h3><p>The whole booking register downloads as one CSV to open in any spreadsheet.</p></div>
+    </div>
+
+    <div class="note">
+      <p>This is a boutique's own working record. It is not an accounting system, not a tax or invoicing service, and it submits nothing to any authority. It computes no tax and asserts no tax rate. It knows only what you typed in: a booking you did not record cannot appear, and a date typed wrongly stays wrong.</p>
+      <p>Confirm your own tax and invoicing obligations — including how rental income and any forfeited deposit are treated — with your own authority (the BIR in the Philippines, the GST authorities in India) or a qualified adviser before relying on anything printed here.</p>
+    </div>
+
+    <p><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">← All Open MSME tools</a></p>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

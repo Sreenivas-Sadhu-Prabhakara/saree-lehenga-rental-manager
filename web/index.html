@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Saree &amp; Lehenga Rental Manager · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Rental Manager <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Outfit rental · India &amp; the Philippines</p>
+    <h1>Saree &amp; lehenga rental manager</h1>
+    <p class="lede">A rental boutique's diary cannot answer the one question that matters: is this piece free for these dates, or is it already promised? This keeps your fleet, your bookings and your security deposits in one append-only register, refuses a double-booking before it happens, and keeps a piece out of the calendar while it is still at the cleaners.</p>
+    <div class="who">
+      <span class="pill">Saree, lehenga, gown, barong &amp; costume rental</span>
+      <span class="pill reg">Deposits held in integer paise / centavos</span>
+      <span class="pill">Runs on your machine · nothing is sent anywhere</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <p class="flash" id="integrity-flash" role="status" hidden></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="board" aria-pressed="true">Availability</button>
+    <button type="button" data-tab="bookings" aria-pressed="false">Bookings</button>
+    <button type="button" data-tab="newbooking" aria-pressed="false">New booking</button>
+    <button type="button" data-tab="pieces" aria-pressed="false">Pieces</button>
+    <button type="button" data-tab="deposits" aria-pressed="false">Deposits</button>
+    <button type="button" data-tab="data" aria-pressed="false">Data &amp; settings</button>
+  </nav>
+
+  <!-- ───────── availability ───────── -->
+  <section class="card panel" id="panel-board">
+    <h2>Is a piece free? The fleet as of today</h2>
+    <div class="checker">
+      <div class="row3">
+        <div class="field">
+          <label for="chk-piece">Piece</label>
+          <select id="chk-piece"></select>
+        </div>
+        <div class="field">
+          <label for="chk-from">Out date</label>
+          <div class="inp"><input type="date" id="chk-from"></div>
+        </div>
+        <div class="field">
+          <label for="chk-to">Return-due date</label>
+          <div class="inp"><input type="date" id="chk-to"></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="button" id="chk-run">Check these dates</button>
+      </div>
+      <div id="chk-answer"></div>
+    </div>
+    <h3 class="sub">The fleet today</h3>
+    <div class="counts" id="board-counts"></div>
+    <div id="board-rows"></div>
+    <p class="empty" id="board-empty" hidden>No pieces yet. Add your fleet under <strong>Pieces</strong>.</p>
+    <p class="note">A piece that is out and past its return-due date reads <strong>overdue</strong>, never free: a piece that has not come back cannot be promised to anyone. The status is worked out from your bookings and from nothing else — a booking you did not record cannot appear here.</p>
+  </section>
+
+  <!-- ───────── bookings ───────── -->
+  <section class="card panel" id="panel-bookings" hidden>
+    <h2>Bookings</h2>
+    <div class="field inline">
+      <label for="bk-filter">Show</label>
+      <select id="bk-filter">
+        <option value="open">Current &amp; upcoming</option>
+        <option value="overdue">Overdue only</option>
+        <option value="returned">Returned</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="all">All</option>
+      </select>
+    </div>
+    <div class="btnrow">
+      <a class="btn ghost" id="export-link" href="api/bookings.csv" download="rental-bookings.csv">Download all bookings (CSV)</a>
+      <button class="btn ghost" type="button" id="bookings-print">Print this list</button>
+    </div>
+    <div id="bookings-rows"></div>
+    <p class="empty" id="bookings-empty" hidden>No bookings match. Make one under <strong>New booking</strong>.</p>
+
+    <!-- return form, revealed from a booking -->
+    <div id="return-box" class="returnbox" hidden>
+      <h3 class="sub">Record a return</h3>
+      <p class="hint" id="return-for"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="ret-date">Came back on</label>
+          <div class="inp"><input type="date" id="ret-date"></div>
+        </div>
+        <div class="field">
+          <label for="ret-cond">Condition</label>
+          <select id="ret-cond">
+            <option value="good">Good — no issue</option>
+            <option value="needs-repair">Needs repair</option>
+            <option value="damaged">Damaged</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="ret-late">Late fee kept <span class="hint">off the deposit</span></label>
+          <div class="inp"><input type="text" id="ret-late" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label for="ret-damage">Damage charge kept</label>
+          <div class="inp"><input type="text" id="ret-damage" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label for="ret-clean">Extra cleaning kept</label>
+          <div class="inp"><input type="text" id="ret-clean" inputmode="decimal" placeholder="0"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ret-notes">Notes <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="ret-notes"></div>
+      </div>
+      <div id="ret-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="button" id="ret-save">Record the return</button>
+        <button class="btn ghost" type="button" id="ret-cancel">Close</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── new booking ───────── -->
+  <section class="card panel" id="panel-newbooking" hidden>
+    <h2>New booking</h2>
+    <p class="hint">A booking reserves one piece for one customer. The deposit and the cleaning turnaround are copied from the piece and the booking keeps its own copy — changing a default later never rewrites a booking you already made. A clash is refused before it is recorded.</p>
+    <form id="booking-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="bk-piece">Piece</label>
+          <select id="bk-piece" required></select>
+        </div>
+        <div class="field">
+          <label for="bk-customer">Customer name</label>
+          <div class="inp"><input type="text" id="bk-customer" required placeholder="Asha Rao"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="bk-out">Out date</label>
+          <div class="inp"><input type="date" id="bk-out" required></div>
+        </div>
+        <div class="field">
+          <label for="bk-due">Return-due date</label>
+          <div class="inp"><input type="date" id="bk-due" required></div>
+        </div>
+      </div>
+      <div id="bk-availability"></div>
+      <div class="row3">
+        <div class="field">
+          <label for="bk-rental">Rental fee</label>
+          <div class="inp has-pre"><span class="pre" id="bk-rental-cur">₹</span><input type="text" id="bk-rental" inputmode="decimal" placeholder="2,000"></div>
+        </div>
+        <div class="field">
+          <label for="bk-deposit">Security deposit <span class="hint">refundable</span></label>
+          <div class="inp has-pre"><span class="pre" id="bk-deposit-cur">₹</span><input type="text" id="bk-deposit" inputmode="decimal" placeholder="5,000"></div>
+        </div>
+        <div class="field">
+          <label for="bk-clean">Cleaning days after return</label>
+          <div class="inp"><input type="number" id="bk-clean" min="0" max="365" step="1"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="bk-pay">Deposit/fee received by</label>
+          <select id="bk-pay">
+            <option value="">— not recorded —</option>
+            <option value="cash">Cash</option>
+            <option value="gcash">GCash</option>
+            <option value="maya">Maya</option>
+            <option value="upi">UPI</option>
+            <option value="bank">Bank transfer</option>
+            <option value="card">Card</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bk-phone">Customer phone <span class="hint">optional; never sent anywhere</span></label>
+          <div class="inp"><input type="text" id="bk-phone" placeholder="09xx / +63 / +91"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="bk-notes">Notes <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="bk-notes" placeholder="Alterations: hem taken up 1 inch"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save this booking</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+      <p class="note">An e-wallet deposit (GCash, Maya, UPI) is only recorded here as a note. The money moves in the wallet app on your own phone; this tool makes no payment and contacts no bank.</p>
+    </form>
+  </section>
+
+  <!-- ───────── pieces ───────── -->
+  <section class="card panel" id="panel-pieces" hidden>
+    <h2>The fleet</h2>
+    <div id="pieces-rows"></div>
+    <p class="empty" id="pieces-empty" hidden>No pieces yet. Add your first below.</p>
+
+    <h3 class="sub">Add or update a piece</h3>
+    <p class="hint">An identifier you already write on the rail tag (S-012). Saving the same identifier again updates the piece — matched ignoring case, spaces and punctuation, so "S-012" and "s012" are one piece, never two.</p>
+    <form id="piece-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="p-id">Identifier</label>
+          <div class="inp"><input type="text" id="p-id" required placeholder="S-012"></div>
+        </div>
+        <div class="field">
+          <label for="p-name">What it is</label>
+          <div class="inp"><input type="text" id="p-name" required placeholder="Red Banarasi silk saree"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="p-cat">Category</label>
+          <select id="p-cat">
+            <option value="saree">Saree</option>
+            <option value="lehenga">Lehenga</option>
+            <option value="gown">Gown</option>
+            <option value="barong">Barong</option>
+            <option value="sherwani">Sherwani</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-size">Size</label>
+          <div class="inp"><input type="text" id="p-size" placeholder="M / free size"></div>
+        </div>
+        <div class="field">
+          <label for="p-color">Colour</label>
+          <div class="inp"><input type="text" id="p-color" placeholder="Maroon"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="p-value">Replacement value <span class="hint">for reference</span></label>
+          <div class="inp has-pre"><span class="pre" id="p-value-cur">₹</span><input type="text" id="p-value" inputmode="decimal" placeholder="25,000"></div>
+        </div>
+        <div class="field">
+          <label for="p-deposit">Suggested deposit</label>
+          <div class="inp has-pre"><span class="pre" id="p-deposit-cur">₹</span><input type="text" id="p-deposit" inputmode="decimal" placeholder="5,000"></div>
+        </div>
+        <div class="field">
+          <label for="p-clean">Cleaning days after return</label>
+          <div class="inp"><input type="number" id="p-clean" min="0" max="365" step="1"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="p-notes">Notes <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="p-notes"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save this piece</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── deposits ───────── -->
+  <section class="card panel" id="panel-deposits" hidden>
+    <h2>Security deposits held</h2>
+    <div class="result-primary">
+      <div class="k">Deposit money held in trust right now</div>
+      <div class="v" id="custody-total">—</div>
+      <div class="sub" id="custody-sub"></div>
+    </div>
+    <p class="note">A security deposit is the customer's money held in trust, not your income. It is held from the day a booking is made until the piece comes back and is settled, then refunded less any damage, late fee or extra cleaning you record against that return. Whether a <em>forfeited</em> deposit becomes taxable, and how rental income is taxed, are questions for your own tax authority — see the note under Data &amp; settings. This tool asserts no tax rate.</p>
+    <h3 class="sub">Held now, by booking</h3>
+    <div id="custody-rows"></div>
+    <p class="empty" id="custody-empty" hidden>No deposits are held right now.</p>
+    <h3 class="sub">Settled returns</h3>
+    <div id="settled-rows"></div>
+    <p class="empty" id="settled-empty" hidden>No returns settled yet.</p>
+  </section>
+
+  <!-- ───────── data & settings ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Data &amp; settings</h2>
+
+    <h3 class="sub">Your shop</h3>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="s-shop">Shop name</label>
+          <div class="inp"><input type="text" id="s-shop" placeholder="Meera Rentals"></div>
+        </div>
+        <div class="field">
+          <label for="s-market">Market</label>
+          <select id="s-market">
+            <option value="IN">India</option>
+            <option value="PH">Philippines</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="s-currency">Currency</label>
+          <select id="s-currency">
+            <option value="INR">INR (₹)</option>
+            <option value="PHP">PHP (₱)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-clean">Default cleaning days</label>
+          <div class="inp"><input type="number" id="s-clean" min="0" max="365" step="1"></div>
+        </div>
+        <div class="field">
+          <label for="s-deposit">Default deposit</label>
+          <div class="inp"><input type="text" id="s-deposit" inputmode="decimal" placeholder="5,000"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-tax">Tax note <span class="hint">your own words — this tool computes no tax</span></label>
+        <div class="inp"><input type="text" id="s-tax" placeholder="e.g. GST registered; rental is a service supply — confirm rate with CA"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save settings</button>
+      </div>
+    </form>
+    <p class="note" id="tax-note-ph" hidden><strong>Philippines:</strong> under the Ease of Paying Taxes Act (Republic Act No. 11976), the <strong>Invoice</strong> — not an Official Receipt — is the sales document for a sale of goods or services, and the ₱500 annual BIR registration fee has been abolished. A printout from this tool is the <strong>shop's own record, not a BIR-registered electronic invoice</strong>: electronic invoicing becomes compulsory for covered taxpayers only from 1 May 2027, and a plain PDF or printout does not count. Confirm your own obligations with the BIR.</p>
+
+    <h3 class="sub">Register integrity</h3>
+    <p class="hint">Every entry is chained to the one before it with a SHA-256 hash. This re-walks the chain and names the first entry that does not match — proof that a deposit figure or a booking date has not been altered in the file since it was written.</p>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="verify-run">Verify the chain</button>
+    </div>
+    <div id="verify-answer"></div>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">Everything is in one JSON file, written owner-readable only and atomically, so an interrupted write cannot corrupt what you had. Back it up by copying this file. It holds customers' names and the deposits held for them; nobody but its owner can read it.</p>
+    <pre tabindex="0" id="data-file-full"></pre>
+
+    <h3 class="sub">Other textile tools</h3>
+    <p class="hint">Part of Open MSME. These addresses are plain text to copy into your own browser; this tool makes no outbound request of any kind.</p>
+    <pre tabindex="0">Boutique Measurement &amp; Fitting Memory
+  https://sreenivas-sadhu-prabhakara.github.io/boutique-measurement-fitting-memory/
+Fabric &amp; Saree Costing Calculator
+  https://sreenivas-sadhu-prabhakara.github.io/fabric-saree-costing/
+All Open MSME tools
+  https://sreenivas-sadhu-prabhakara.github.io/openmsme/</pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.tmp/
+*-data.json
+*.DS_Store
+
+# built binary (named after the module)
+/saree-lehenga-rental-manager
