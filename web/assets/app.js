@@ -412,7 +412,9 @@
     var box = $("bk-availability");
     clear(box);
     if (!piece || !from || !to) return;
-    var url = "api/availability?pieceId=" + encodeURIComponent(piece) + "&from=" + from + "&to=" + to;
+    var clean = parseInt($("bk-clean").value || "0", 10);
+    var url = "api/availability?pieceId=" + encodeURIComponent(piece) + "&from=" + from + "&to=" + to +
+      "&cleaning=" + (clean >= 0 ? clean : 0);
     fetch(url).then(function (r) { return r.json(); }).then(function (av) {
       clear(box);
       box.appendChild(availabilityBox(av));

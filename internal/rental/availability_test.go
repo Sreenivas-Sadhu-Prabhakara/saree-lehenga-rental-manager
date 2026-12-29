@@ -27,7 +27,9 @@ func booking(id, pieceID, out, due string, cleaning int) Entry {
 }
 
 // The whole point of the tool: an existing booking must be seen as a clash so
-// the piece is not promised twice.
+// the piece is not promised twice. These cases isolate the EXISTING booking's
+// own cleaning buffer, so the proposed booking carries no cleaning of its own
+// (0); TestProposedCleaningClashesWithLaterBooking covers the other direction.
 func TestClashInclusiveAndCleaning(t *testing.T) {
 	asOf := MustParseDate("2026-01-01")
 	st := stateWith(t, piece("S-1"), booking("B1", "S-1", "2026-02-10", "2026-02-12", 2))
@@ -47,10 +49,37 @@ func TestClashInclusiveAndCleaning(t *testing.T) {
 		{"well after", "2026-03-01", "2026-03-05", true},
 	}
 	for _, c := range cases {
-		got := st.CheckAvailability("S-1", MustParseDate(c.from), MustParseDate(c.to), asOf, "")
+		got := st.CheckAvailability("S-1", MustParseDate(c.from), MustParseDate(c.to), asOf, "", 0)
 		if got.Free != c.free {
 			t.Errorf("%s: free=%v want %v (%s)", c.name, got.Free, c.free, got.Message)
 		}
+	}
+}
+
+// A booking's OWN cleaning turnaround must be checked against a LATER booking:
+// a near-term booking whose cleaning window runs into an already-recorded future
+// booking's out date is NOT free, whichever order the two were entered. Without
+// this the piece is promised twice and one customer gets it unclean or not at
+// all.
+func TestProposedCleaningClashesWithLaterBooking(t *testing.T) {
+	asOf := MustParseDate("2026-01-15")
+	// A future booking E (out 02-07) is already recorded. Piece cleaning = 2.
+	st := stateWith(t, piece("S-1"), booking("E", "S-1", "2026-02-07", "2026-02-10", 2))
+
+	// Proposed P: out 02-01, due 02-05, cleaning 2 -> piece not clean until 02-07,
+	// the very day E goes out. Its rental days (01..05) do not overlap E at all.
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-01"), MustParseDate("2026-02-05"), asOf, "", 2)
+	if got.Free {
+		t.Fatalf("proposed cleaning window collides with booking E's out date, but reported free: %s", got.Message)
+	}
+	if len(got.Clashes) == 0 || got.Clashes[0].BookingID != "E" {
+		t.Fatalf("expected a clash with E, got %+v", got.Clashes)
+	}
+
+	// One more day of gap (due 02-04, cleaning 2 -> clean on 02-06) is free again.
+	ok := st.CheckAvailability("S-1", MustParseDate("2026-02-01"), MustParseDate("2026-02-04"), asOf, "", 2)
+	if !ok.Free {
+		t.Fatalf("with a clear cleaning gap the piece should be free: %s", ok.Message)
 	}
 }
 
@@ -58,7 +87,7 @@ func TestClashInclusiveAndCleaning(t *testing.T) {
 // bug class here.
 func TestUnknownPieceNotFree(t *testing.T) {
 	st := stateWith(t, piece("S-1"))
-	got := st.CheckAvailability("S-99", MustParseDate("2026-02-01"), MustParseDate("2026-02-03"), MustParseDate("2026-01-01"), "")
+	got := st.CheckAvailability("S-99", MustParseDate("2026-02-01"), MustParseDate("2026-02-03"), MustParseDate("2026-01-01"), "", -1)
 	if got.Free {
 		t.Fatal("an unknown piece reported as free")
 	}
@@ -76,7 +105,7 @@ func TestIdentityNormalisation(t *testing.T) {
 			ID: "B1", PieceID: " s 1 ", Customer: "x",
 			OutDate: MustParseDate("2026-02-10"), ReturnDue: MustParseDate("2026-02-12"),
 			CleaningDays: 0, Currency: "INR"}})
-	got := st.CheckAvailability("S-1", MustParseDate("2026-02-11"), MustParseDate("2026-02-11"), asOf, "")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-11"), MustParseDate("2026-02-11"), asOf, "", -1)
 	if got.Free {
 		t.Fatal("a look-alike piece id was treated as a different piece, so a clash was missed")
 	}
@@ -93,7 +122,7 @@ func TestOverdueStillBlocks(t *testing.T) {
 		t.Fatalf("overdue piece shows %q, want overdue", row.Status)
 	}
 	// Checking any later range must clash (open-ended block).
-	got := st.CheckAvailability("S-1", MustParseDate("2026-03-10"), MustParseDate("2026-03-12"), asOf, "")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-03-10"), MustParseDate("2026-03-12"), asOf, "", -1)
 	if got.Free {
 		t.Fatal("an overdue piece was offered as free for a future date")
 	}
@@ -114,7 +143,7 @@ func TestReturnThenFree(t *testing.T) {
 	if s := st.Board(MustParseDate("2026-02-14"))[0].Status; s != PieceFree {
 		t.Fatalf("status after cleaning = %q, want free", s)
 	}
-	got := st.CheckAvailability("S-1", MustParseDate("2026-02-14"), MustParseDate("2026-02-16"), MustParseDate("2026-02-14"), "")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-14"), MustParseDate("2026-02-16"), MustParseDate("2026-02-14"), "", -1)
 	if !got.Free {
 		t.Fatalf("piece not free after early return + cleaning: %s", got.Message)
 	}
@@ -124,7 +153,7 @@ func TestReturnThenFree(t *testing.T) {
 func TestCancelFreesPiece(t *testing.T) {
 	st := stateWith(t, piece("S-1"), booking("B1", "S-1", "2026-02-10", "2026-02-12", 2),
 		Entry{Type: EntryCancel, Cancel: "B1"})
-	got := st.CheckAvailability("S-1", MustParseDate("2026-02-10"), MustParseDate("2026-02-12"), MustParseDate("2026-01-01"), "")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-10"), MustParseDate("2026-02-12"), MustParseDate("2026-01-01"), "", -1)
 	if !got.Free {
 		t.Fatal("a cancelled booking still blocked the piece")
 	}
@@ -133,7 +162,7 @@ func TestCancelFreesPiece(t *testing.T) {
 // Editing a booking must not clash with itself.
 func TestIgnoreSelf(t *testing.T) {
 	st := stateWith(t, piece("S-1"), booking("B1", "S-1", "2026-02-10", "2026-02-12", 2))
-	got := st.CheckAvailability("S-1", MustParseDate("2026-02-10"), MustParseDate("2026-02-12"), MustParseDate("2026-01-01"), "B1")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-10"), MustParseDate("2026-02-12"), MustParseDate("2026-01-01"), "B1", -1)
 	if !got.Free {
 		t.Fatal("a booking clashed with itself when it should have been ignored")
 	}
@@ -142,7 +171,7 @@ func TestIgnoreSelf(t *testing.T) {
 // A retired piece is not free.
 func TestRetiredNotFree(t *testing.T) {
 	st := stateWith(t, piece("S-1"), Entry{Type: EntryRetire, PieceID: "S-1"})
-	got := st.CheckAvailability("S-1", MustParseDate("2026-02-10"), MustParseDate("2026-02-12"), MustParseDate("2026-01-01"), "")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-10"), MustParseDate("2026-02-12"), MustParseDate("2026-01-01"), "", -1)
 	if got.Free {
 		t.Fatal("a retired piece reported free")
 	}

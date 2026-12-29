@@ -89,7 +89,7 @@ func TestCleaningSnapshot(t *testing.T) {
 	l.Settings.DefaultCleaningDays = 10
 	st := l.Derive()
 	// The piece must be free on 2026-02-15 (12 + 2 = 14), not blocked to 22.
-	got := st.CheckAvailability("S-1", MustParseDate("2026-02-15"), MustParseDate("2026-02-16"), MustParseDate("2026-01-01"), "")
+	got := st.CheckAvailability("S-1", MustParseDate("2026-02-15"), MustParseDate("2026-02-16"), MustParseDate("2026-01-01"), "", -1)
 	if !got.Free {
 		t.Fatalf("a later default-cleaning change rewrote a past booking's window: %s", got.Message)
 	}

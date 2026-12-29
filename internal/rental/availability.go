@@ -80,9 +80,11 @@ type Availability struct {
 
 // CheckAvailability answers whether a piece is free for [from, to], excluding
 // one booking (the one being edited, by id) so a booking does not clash with
-// itself. A piece that is not in the register is reported as not known, never
-// as free — the single most dangerous reading this tool could offer.
-func (s *State) CheckAvailability(pieceID string, from, to Date, asOf Date, ignore string) Availability {
+// itself. cleaningDays is the turnaround THIS booking would reserve after its
+// return; a negative value means "use the piece's own default". A piece that is
+// not in the register is reported as not known, never as free — the single most
+// dangerous reading this tool could offer.
+func (s *State) CheckAvailability(pieceID string, from, to Date, asOf Date, ignore string, cleaningDays int) Availability {
 	out := Availability{PieceID: pieceID, From: from, To: to, Clashes: []Clash{}}
 	piece, ok := s.PieceByKey(pieceID)
 	if !ok {
@@ -104,12 +106,25 @@ func (s *State) CheckAvailability(pieceID string, from, to Date, asOf Date, igno
 		return out
 	}
 
+	// This booking ties the piece up for its rental days AND the cleaning
+	// turnaround that follows, so a later booking starting before the piece is
+	// clean clashes too. Check the rental range extended by that turnaround (the
+	// occupied interval of every OTHER booking already carries its own cleaning);
+	// the reported range stays the rental days the operator asked for.
+	if cleaningDays < 0 {
+		cleaningDays = piece.CleaningDays
+	}
+	checkTo := to
+	if cleaningDays > 0 {
+		checkTo = AddDays(to, cleaningDays)
+	}
+
 	for _, b := range s.BookingsForPiece(pieceID) {
 		if b.ID == ignore {
 			continue
 		}
 		iv, occ := bookingInterval(b, asOf)
-		if !occ || !iv.overlaps(from, to) {
+		if !occ || !iv.overlaps(from, checkTo) {
 			continue
 		}
 		c := Clash{BookingID: b.ID, Customer: b.Customer, OutDate: b.OutDate, ReturnDue: b.ReturnDue}
@@ -120,6 +135,10 @@ func (s *State) CheckAvailability(pieceID string, from, to Date, asOf Date, igno
 		case iv.Open:
 			c.Overdue = true
 			c.Reason = fmt.Sprintf("out since %s, overdue (due back %s) and not yet returned", b.OutDate, b.ReturnDue)
+		case b.OutDate.After(to):
+			// The rental days do not overlap; the clash is this booking's own
+			// cleaning turnaround reaching into a later booking's out date.
+			c.Reason = fmt.Sprintf("this piece needs %d cleaning day(s) after %s (not free again until %s), but it is booked out %s", cleaningDays, to, checkTo, b.OutDate)
 		default:
 			c.Reason = fmt.Sprintf("booked out %s to %s, plus %d cleaning day(s)", b.OutDate, b.ReturnDue, b.CleaningDays)
 		}

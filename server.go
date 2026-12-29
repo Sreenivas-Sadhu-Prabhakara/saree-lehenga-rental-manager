@@ -163,9 +163,18 @@ func (s *Server) handleAvailability(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	// cleaning is the turnaround the prospective booking would reserve; absent
+	// means "use the piece's own default" (-1).
+	cleaning := -1
+	if raw := strings.TrimSpace(q.Get("cleaning")); raw != "" {
+		if _, e := fmt.Sscanf(raw, "%d", &cleaning); e != nil || cleaning < 0 {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("cleaning days must be a whole number of days"))
+			return
+		}
+	}
 	var av rental.Availability
 	s.store.Read(func(l *rental.Ledger) {
-		av = l.Derive().CheckAvailability(q.Get("pieceId"), from, to, asOf, q.Get("ignore"))
+		av = l.Derive().CheckAvailability(q.Get("pieceId"), from, to, asOf, q.Get("ignore"), cleaning)
 	})
 	writeJSON(w, http.StatusOK, av)
 }
@@ -374,7 +383,7 @@ func (s *Server) handleBooking(w http.ResponseWriter, r *http.Request) {
 	// is acceptable, and a clash that slips through is still caught on the board.
 	var result bookingResult
 	s.store.Read(func(l *rental.Ledger) {
-		result.Availability = l.Derive().CheckAvailability(b.PieceID, out, due, rental.Today(), id)
+		result.Availability = l.Derive().CheckAvailability(b.PieceID, out, due, rental.Today(), id, b.CleaningDays)
 	})
 	if !result.Availability.Free {
 		writeJSON(w, http.StatusConflict, result)
